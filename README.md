@@ -41,6 +41,45 @@ $ sudokit check puzzle.txt
 23 clues, unique solution, rated hard
 ```
 
+## Hints, the way a person would solve it
+
+`hint` shows the next cell you could fill in by hand and why, using the two techniques people
+spot first: a digit with only one place left in a box/row/column (*hidden single*), or a cell
+with only one digit left (*naked single*).
+
+```text
+$ sudokit hint "53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79"
+r1c6 = 8  (hidden single: the only place for 8 in box 2)
+
+$ sudokit hint puzzle.txt --all
+ 1. r1c6 = 8  (hidden single: the only place for 8 in box 2)
+ 2. r1c4 = 6  (hidden single: the only place for 6 in box 2)
+ 3. r3c7 = 5  (hidden single: the only place for 5 in box 3)
+ ...
+solved with singles only in 51 steps
+```
+
+On a hard puzzle it says so instead of guessing (`no single left: this position needs a harder
+technique`). It also catches mistakes in a half-filled grid: a broken rule, or a cell that has no
+possible digit left.
+
+## Many puzzles at once
+
+`batch` reads one puzzle per line (`#` comments and blank lines are skipped) from a file or stdin,
+prints one solution line each, and a summary on stderr. Three of the best-known "hardest"
+puzzles — Arto Inkala's 2012 puzzle, AI Escargot and Easter Monster:
+
+```text
+$ sudokit batch hardest.txt
+812753649943682175675491283154237896369845721287169534521974368438526917796318452
+162857493534129678789643521475312986913586742628794135356478219241935867897261354
+174385962293467158586192734451923876928674315367851249719548623635219487842736591
+3 puzzles: 3 solved, 0 unsolvable, 0 invalid; 41 ms total, 13.8 ms avg, 20.5 ms max
+```
+
+Invalid lines and unsolvable puzzles are reported with their line number; the exit code is `0` only
+if every puzzle was solved.
+
 ## How it works
 
 1. **Candidates** — every cell starts with `{1..9}`.
