@@ -1,4 +1,4 @@
-"""sudokit command line: solve, check, generate."""
+"""sudokit command line: solve, check, hint, batch, generate."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import TextIO
 from . import __version__
 from .generate import generate, rate
 from .grid import GridError, conflicts, parse, pretty, to_line
+from .hints import next_hint, solve_with_singles
 from .solver import Stats, count_solutions, solve
 
 
@@ -21,6 +22,62 @@ def _read_puzzle(arg: str) -> list[int]:
         return parse(arg)
     with open(arg, encoding="utf-8") as fh:
         return parse(fh.read())
+
+
+def _hint(grid: list[int], show_all: bool, out: TextIO) -> int:
+    if not show_all:
+        hint = next_hint(grid)
+        if hint is None:
+            print("no single left: this position needs a harder technique (or a guess)", file=out)
+            return 1
+        print(hint, file=out)
+        return 0
+    steps, result = solve_with_singles(grid)
+    for n, step in enumerate(steps, start=1):
+        print(f"{n:>2}. {step}", file=out)
+    if 0 in result:
+        left = result.count(0)
+        print(f"stuck after {len(steps)} steps with {left} cells left; singles are not enough", file=out)
+        return 1
+    print(f"solved with singles only in {len(steps)} steps", file=out)
+    return 0
+
+
+def _batch(source: str, out: TextIO) -> int:
+    if source == "-":
+        lines = sys.stdin.read().splitlines()
+    else:
+        with open(source, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    solved = unsolvable = invalid = 0
+    times: list[float] = []
+    for number, line in enumerate(lines, start=1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        try:
+            grid = parse(line)
+        except GridError as exc:
+            invalid += 1
+            print(f"line {number}: invalid: {exc}", file=out)
+            continue
+        started = time.perf_counter()
+        result = solve(grid)
+        times.append((time.perf_counter() - started) * 1000)
+        if result is None:
+            unsolvable += 1
+            print(f"line {number}: no solution", file=out)
+        else:
+            solved += 1
+            print(to_line(result), file=out)
+    total = solved + unsolvable + invalid
+    if times:
+        print(
+            f"{total} puzzles: {solved} solved, {unsolvable} unsolvable, {invalid} invalid; "
+            f"{sum(times):.0f} ms total, {sum(times) / len(times):.1f} ms avg, {max(times):.1f} ms max",
+            file=sys.stderr,
+        )
+    return 0 if total and solved == total else 1
 
 
 def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
@@ -35,6 +92,13 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
 
     c = sub.add_parser("check", help="validate a puzzle: conflicts, solvability, uniqueness")
     c.add_argument("puzzle")
+
+    h = sub.add_parser("hint", help="explain the next cell a person could fill in")
+    h.add_argument("puzzle")
+    h.add_argument("--all", action="store_true", help="keep going and list every step")
+
+    b = sub.add_parser("batch", help="solve one puzzle per line from a file or - for stdin")
+    b.add_argument("file")
 
     g = sub.add_parser("generate", help="generate a puzzle with a unique solution")
     g.add_argument("-d", "--difficulty", choices=("easy", "medium", "hard"), default="medium")
@@ -53,7 +117,12 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
                 print(fmt(solution), file=out)
             return 0
 
+        if args.cmd == "batch":
+            return _batch(args.file, out)
+
         grid = _read_puzzle(args.puzzle)
+        if args.cmd == "hint":
+            return _hint(grid, args.all, out)
         if args.cmd == "check":
             bad = conflicts(grid)
             if bad:
