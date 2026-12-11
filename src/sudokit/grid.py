@@ -43,7 +43,7 @@ def parse(text: str) -> list[int]:
     for ch in cells:
         if ch in ".0":
             grid.append(0)
-        elif ch.isdigit():
+        elif ch in "123456789":  # not isdigit(): '²' or '٣' are digits to Python
             grid.append(int(ch))
         else:
             raise GridError(f"invalid character {ch!r}")
