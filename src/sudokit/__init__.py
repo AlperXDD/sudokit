@@ -3,6 +3,18 @@
 from .generate import generate, rate
 from .grid import parse, pretty, to_line
 from .solver import count_solutions, solve
+from .techniques import Grading, Step, human_solve
 
-__all__ = ["count_solutions", "generate", "parse", "pretty", "rate", "solve", "to_line"]
-__version__ = "0.2.0"
+__all__ = [
+    "Grading",
+    "Step",
+    "count_solutions",
+    "generate",
+    "human_solve",
+    "parse",
+    "pretty",
+    "rate",
+    "solve",
+    "to_line",
+]
+__version__ = "0.3.0"
