@@ -61,7 +61,7 @@ def test_cli_hint():
     )
     out = io.StringIO()
     assert main(["hint", HARD, "--all"], out=out) == 1
-    assert "needs more than singles, locked candidates and naked pairs" in out.getvalue()
+    assert "needs more than singles, locked candidates, pairs, triples or X-Wings" in out.getvalue()
 
 
 def test_cli_batch(tmp_path, capsys):

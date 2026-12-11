@@ -28,6 +28,9 @@ def _read_puzzle(arg: str) -> list[int]:
         return parse(fh.read())
 
 
+_KNOWN = "singles, locked candidates, pairs, triples or X-Wings"
+
+
 def _hint(grid: list[int], show_all: bool, out: TextIO) -> int:
     if not show_all:
         hint = next_hint(grid)
@@ -42,9 +45,7 @@ def _hint(grid: list[int], show_all: bool, out: TextIO) -> int:
             if step.placement:
                 break
         if not shown or not shown[-1].placement:
-            print(
-                "no step found with singles, locked candidates or naked pairs; this needs a guess", file=out
-            )
+            print(f"no step found with {_KNOWN}; this needs a guess", file=out)
             return 1
         for step in shown:
             print(step, file=out)
@@ -53,13 +54,9 @@ def _hint(grid: list[int], show_all: bool, out: TextIO) -> int:
     for n, step in enumerate(grading.steps, start=1):
         print(f"{n:>2}. {step}", file=out)
     placed = sum(1 for s in grading.steps if s.placement)
-    if grading.grade == "expert":
+    if 0 in grading.grid:
         left = grading.grid.count(0)
-        print(
-            f"stuck after {placed} placements with {left} cells left; "
-            "needs more than singles, locked candidates and naked pairs",
-            file=out,
-        )
+        print(f"stuck after {placed} placements with {left} cells left; needs more than {_KNOWN}", file=out)
         return 1
     hardest = max(grading.counts, key=LADDER.index)
     print(f"solved in {placed} placements; hardest technique: {hardest} ({grading.grade})", file=out)
@@ -75,7 +72,7 @@ def _grade(grid: list[int], out: TextIO) -> int:
     for technique in LADDER:
         if technique in grading.counts:
             print(f"  {technique:<18} {grading.counts[technique]}", file=out)
-    if grading.grade == "expert":
+    if 0 in grading.grid:
         print(f"  (logic stops with {grading.grid.count(0)} cells left)", file=out)
     return 0
 
