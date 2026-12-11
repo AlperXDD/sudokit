@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 
 from .solver import Stats, count_solutions, solve
+from .techniques import human_solve
 
 DIFFICULTY_CLUES = {"easy": 40, "medium": 32, "hard": 26}
 
@@ -53,3 +54,25 @@ def rate(puzzle: list[int]) -> str:
     if stats.guesses == 0:
         return "easy"
     return "medium" if stats.guesses < 10 else "hard"
+
+
+GRADES = ("easy", "medium", "hard", "expert")
+
+
+def generate_rated(grade: str, seed: int | None = None, tries: int = 200) -> tuple[list[int], list[int], int]:
+    """Generate until the human-technique grade (see `human_solve`) is exactly `grade`.
+
+    Clue count alone says little about how hard a puzzle feels: most 26-clue puzzles still fall
+    to singles. Returns (puzzle, solution, attempts); raises ValueError after `tries` misses.
+    """
+    if grade not in GRADES:
+        raise ValueError(f"grade must be one of {', '.join(GRADES)}")
+    if tries < 1:
+        raise ValueError("tries must be at least 1")
+    rng = random.Random(seed)
+    difficulty = "easy" if grade == "easy" else "hard"
+    for attempt in range(1, tries + 1):
+        puzzle, solution = generate(difficulty, rng.randrange(2**32))
+        if human_solve(puzzle).grade == grade:
+            return puzzle, solution, attempt
+    raise ValueError(f"no {grade} puzzle in {tries} tries; raise --tries or pick another grade")
