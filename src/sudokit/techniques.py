@@ -1,4 +1,4 @@
-"""A human-style solver: singles, locked candidates and naked pairs, with explanations.
+"""A human-style solver: singles, locked candidates, pairs, triples and X-Wings, explained.
 
 Unlike `solver`, which searches, this only uses deductions a person can follow, so it can tell
 how hard a puzzle feels and explain every step, including steps that only remove candidates.
@@ -7,18 +7,32 @@ how hard a puzzle feels and explain every step, including steps that only remove
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from itertools import combinations
 
 from .grid import DIGITS, UNITS, GridError, conflicts, peers
 from .hints import _unit_name, cell_name
 
 # from easiest to hardest; the grade of a puzzle is the hardest technique it needs
-LADDER = ("naked single", "hidden single", "locked candidates", "naked pair")
+LADDER = (
+    "naked single",
+    "hidden single",
+    "locked candidates",
+    "naked pair",
+    "hidden pair",
+    "naked triple",
+    "x-wing",
+)
 GRADES = {
     "naked single": "easy",
     "hidden single": "easy",
     "locked candidates": "medium",
     "naked pair": "hard",
+    "hidden pair": "hard",
+    "naked triple": "hard",
+    "x-wing": "expert",
 }
+_ROWS = range(0, 9)
+_COLS = range(9, 18)
 _BOXES = range(18, 27)
 _LINES = range(0, 18)
 
@@ -132,6 +146,76 @@ class _State:
                     return Step("naked pair", reason, eliminations=removed)
         return None
 
+    def hidden_pair(self) -> Step | None:
+        for u in range(27):
+            unit = UNITS[u]
+            places = {
+                d: frozenset(i for i in unit if d in self.cands[i])
+                for d in sorted(DIGITS - {self.grid[i] for i in unit})
+            }
+            for a, b in combinations(sorted(places), 2):
+                cells = places[a]
+                if len(cells) != 2 or places[b] != cells:
+                    continue
+                removed = tuple((i, d) for i in sorted(cells) for d in sorted(self.cands[i] - {a, b}))
+                if removed:
+                    names = " and ".join(cell_name(c) for c in sorted(cells))
+                    reason = (
+                        f"{a} and {b} can only go in {names} in {_unit_name(u)}, "
+                        "so those cells hold nothing else"
+                    )
+                    return Step("hidden pair", reason, eliminations=removed)
+        return None
+
+    def naked_triple(self) -> Step | None:
+        for u in range(27):
+            unit = UNITS[u]
+            small = [i for i in unit if 2 <= len(self.cands[i]) <= 3]
+            for trio in combinations(small, 3):
+                digits = set().union(*(self.cands[i] for i in trio))
+                if len(digits) != 3:
+                    continue
+                removed = tuple(
+                    (i, d) for i in unit if i not in trio for d in sorted(digits) if d in self.cands[i]
+                )
+                if removed:
+                    names = ", ".join(cell_name(c) for c in trio)
+                    held = ", ".join(map(str, sorted(digits)))
+                    reason = f"{names} must hold {held} between them in {_unit_name(u)}"
+                    return Step("naked triple", reason, eliminations=removed)
+        return None
+
+    def x_wing(self) -> Step | None:
+        # a digit with exactly two places in each of two rows, in the same two columns: one row
+        # takes each column, so no other cell of those columns can have it (same with rows/columns swapped)
+        for base_ids, cover_ids in ((_ROWS, _COLS), (_COLS, _ROWS)):
+            for d in range(1, 10):
+                spots: dict[tuple[int, int], list[int]] = {}
+                for u in base_ids:
+                    cols = tuple(k for k, i in enumerate(UNITS[u]) if d in self.cands[i])
+                    if len(cols) == 2:
+                        spots.setdefault(cols, []).append(u)
+                for (k1, k2), bases in spots.items():
+                    if len(bases) < 2:
+                        continue
+                    for b1, b2 in combinations(bases, 2):
+                        corners = {UNITS[b1][k1], UNITS[b1][k2], UNITS[b2][k1], UNITS[b2][k2]}
+                        covers = [v for v in cover_ids if corners & set(UNITS[v])]
+                        removed = tuple(
+                            (i, d)
+                            for v in covers
+                            for i in UNITS[v]
+                            if i not in corners and d in self.cands[i]
+                        )
+                        if removed:
+                            reason = (
+                                f"in {_unit_name(b1)} and {_unit_name(b2)}, {d} can only go in "
+                                f"{_unit_name(covers[0])} and {_unit_name(covers[1])}, so the rest of "
+                                f"those can't be {d}"
+                            )
+                            return Step("x-wing", reason, eliminations=tuple(sorted(set(removed))))
+        return None
+
     def next_step(self) -> Step | None:
         # same scanning order as `hints.next_hint`: boxes, lone candidates, rows/columns
         for technique in (
@@ -140,6 +224,9 @@ class _State:
             lambda: self.hidden_single(_LINES),
             self.locked_candidates,
             self.naked_pair,
+            self.hidden_pair,
+            self.naked_triple,
+            self.x_wing,
         ):
             step = technique()
             if step:
