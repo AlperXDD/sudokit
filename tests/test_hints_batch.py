@@ -56,10 +56,12 @@ def test_hint_rejects_broken_grids():
 def test_cli_hint():
     out = io.StringIO()
     assert main(["hint", EASY, "--all"], out=out) == 0
-    assert out.getvalue().rstrip().endswith("solved with singles only in 51 steps")
+    assert (
+        out.getvalue().rstrip().endswith("solved in 51 placements; hardest technique: hidden single (easy)")
+    )
     out = io.StringIO()
     assert main(["hint", HARD, "--all"], out=out) == 1
-    assert "singles are not enough" in out.getvalue()
+    assert "needs more than singles, locked candidates and naked pairs" in out.getvalue()
 
 
 def test_cli_batch(tmp_path, capsys):
