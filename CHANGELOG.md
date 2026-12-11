@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-12
+
+### Added
+- Three more human techniques in `hint`, `grade` and `human_solve`: hidden pairs, naked
+  triples (both grade `hard`) and the X-Wing (grade `expert`), each explained step by step.
+  Puzzles that used to stop with "needs a guess" can now be finished and explained; every step
+  is checked against the real solution in the tests.
+
+### Changed
+- `expert` now covers puzzles that need an X-Wing as well as those beyond the grader. `grade`
+  prints "logic stops" only when the puzzle really can't be finished.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added

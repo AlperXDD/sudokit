@@ -61,8 +61,9 @@ solved in 51 placements; hardest technique: hidden single (easy)
 ```
 
 When singles run out it uses the next techniques people learn: *locked candidates* (a digit
-confined to one line inside a box, or one box inside a line) and *naked pairs*. Those steps
-don't fill a cell, they remove pencil marks, and the hint says exactly which ones and why:
+confined to one line inside a box, or one box inside a line), *naked pairs*, *hidden pairs*,
+*naked triples* and the *X-Wing*. Those steps don't fill a cell, they remove pencil marks, and
+the hint says exactly which ones and why:
 
 ```text
 $ sudokit hint --all "4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......"
@@ -78,8 +79,8 @@ grid: a broken rule, or a cell that has no possible digit left.
 ## How hard is it? `grade`
 
 `grade` rates a puzzle by the hardest technique a person needs — `easy` (singles), `medium`
-(locked candidates), `hard` (naked pairs) or `expert` (beyond that) — and counts each step.
-`check` shows the same grade:
+(locked candidates), `hard` (naked/hidden pairs, naked triples) or `expert` (X-Wing, or beyond
+what the grader knows) — and counts each step. `check` shows the same grade:
 
 ```text
 $ sudokit grade "4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......"
@@ -91,6 +92,26 @@ medium
 
 Famous "hardest" puzzles like Easter Monster grade `expert`; every step the grader takes is
 checked against the real solution in the test suite.
+
+An `expert` puzzle that logic can still finish shows the X-Wing in its counts; one that is
+beyond these techniques ends with "logic stops with N cells left". With `hint --all`, the
+pencil-mark steps read like this:
+
+```text
+$ sudokit grade "..1..4....5.83..6........2531.2..5....4...9....5..8.3743........6..85.4....6..8.."
+expert
+  naked single       3
+  hidden single      52
+  locked candidates  3
+  hidden pair        2
+  x-wing             2
+$ sudokit hint --all "..1..4....5.83..6........2531.2..5....4...9....5..8.3743........6..85.4....6..8.."
+...
+29. remove 7 from r3c4, 7 from r7c4  (hidden pair: 1 and 9 can only go in r3c4 and r7c4 in column 4, so those cells hold nothing else)
+30. remove 1 from r3c6, 1 from r7c6  (x-wing: in row 2 and row 9, 1 can only go in column 6 and column 9, so the rest of those can't be 1)
+...
+solved in 55 placements; hardest technique: x-wing (expert)
+```
 
 ## Many puzzles at once
 
@@ -153,7 +174,7 @@ $ sudokit generate --rated expert --seed 3
 5 6 . | . . . | . . .
 ```
 
-`medium` and `hard` (locked candidates, naked pairs) are rare among random puzzles, about one
+`medium`, `hard` and `expert` are rare among random puzzles, about one
 in forty; it gives up after `--tries` (default 200) with exit code 1. In Python:
 `generate_rated("expert", seed=3)` returns `(puzzle, solution, attempts)`.
 
