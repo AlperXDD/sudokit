@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from collections.abc import Sequence
 from typing import TextIO
 
 from . import __version__
-from .generate import generate
+from .generate import GRADES, generate, generate_rated
 from .grid import GridError, conflicts, parse, pretty, to_line
 from .hints import next_hint
 from .solver import Stats, count_solutions, solve
@@ -21,6 +22,8 @@ def _read_puzzle(arg: str) -> list[int]:
         return parse(sys.stdin.read())
     if len(arg.replace(" ", "")) >= 81:
         return parse(arg)
+    if not os.path.exists(arg) and arg and set(arg) <= set("0123456789. |-+\n"):
+        return parse(arg)  # a short puzzle string: say "expected 81 cells", not "no such file"
     with open(arg, encoding="utf-8") as fh:
         return parse(fh.read())
 
@@ -142,11 +145,29 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
     g.add_argument("--seed", type=int)
     g.add_argument("--line", action="store_true")
     g.add_argument("--with-solution", action="store_true")
+    g.add_argument(
+        "--rated",
+        choices=GRADES,
+        help="keep generating until the human-technique grade is exactly this (ignores -d)",
+    )
+    g.add_argument("--tries", type=int, default=200, help="give up after this many puzzles (with --rated)")
 
     args = p.parse_args(argv)
     try:
         if args.cmd == "generate":
-            puzzle, solution = generate(args.difficulty, args.seed)
+            if args.rated:
+                try:
+                    puzzle, solution, attempts = generate_rated(args.rated, args.seed, args.tries)
+                except ValueError as exc:
+                    print(f"sudokit: {exc}", file=sys.stderr)
+                    return 1
+                grade = args.rated
+            else:
+                puzzle, solution = generate(args.difficulty, args.seed)
+                attempts, grade = 1, human_solve(puzzle).grade
+            clues = sum(1 for v in puzzle if v)
+            tried = f" (after {attempts} tries)" if attempts > 1 else ""
+            print(f"{clues} clues, rated {grade}{tried}", file=sys.stderr)
             fmt = to_line if args.line else pretty
             print(fmt(puzzle), file=out)
             if args.with_solution:
