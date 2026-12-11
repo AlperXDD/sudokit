@@ -56,12 +56,40 @@ $ sudokit hint puzzle.txt --all
  2. r1c4 = 6  (hidden single: the only place for 6 in box 2)
  3. r3c7 = 5  (hidden single: the only place for 5 in box 3)
  ...
-solved with singles only in 51 steps
+solved in 51 placements; hardest technique: hidden single (easy)
 ```
 
-On a hard puzzle it says so instead of guessing (`no single left: this position needs a harder
-technique`). It also catches mistakes in a half-filled grid: a broken rule, or a cell that has no
-possible digit left.
+When singles run out it uses the next techniques people learn: *locked candidates* (a digit
+confined to one line inside a box, or one box inside a line) and *naked pairs*. Those steps
+don't fill a cell, they remove pencil marks, and the hint says exactly which ones and why:
+
+```text
+$ sudokit hint --all "4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......"
+ ...
+ 4. remove 7 from r2c1, 7 from r2c3  (locked candidates: pointing: in box 3, 7 can only go in row 2, so the rest of row 2 can't be 7)
+ ...
+solved in 64 placements; hardest technique: locked candidates (medium)
+```
+
+If even that isn't enough it stops instead of guessing. It also catches mistakes in a half-filled
+grid: a broken rule, or a cell that has no possible digit left.
+
+## How hard is it? `grade`
+
+`grade` rates a puzzle by the hardest technique a person needs — `easy` (singles), `medium`
+(locked candidates), `hard` (naked pairs) or `expert` (beyond that) — and counts each step.
+`check` shows the same grade:
+
+```text
+$ sudokit grade "4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......"
+medium
+  naked single       9
+  hidden single      55
+  locked candidates  7
+```
+
+Famous "hardest" puzzles like Easter Monster grade `expert`; every step the grader takes is
+checked against the real solution in the test suite.
 
 ## Many puzzles at once
 
