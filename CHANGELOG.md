@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-12
+
+### Added
+- `generate --rated easy|medium|hard|expert` and `generate_rated()`: generate until the
+  human-technique grade matches, giving up after `--tries`.
+- `generate` prints the clue count and grade on stderr.
+
+### Fixed
+- `-d hard` was mostly puzzles that `grade` calls easy; the README now says what `-d` means
+  and `--rated` gives the real thing.
+- Non-ASCII digits such as `²` crashed `parse` with a bare ValueError (and a traceback in
+  the CLI); they are an "invalid character" GridError now.
+- A short puzzle string like `sudokit check 123` reported "No such file or directory"; it
+  now says "expected 81 cells, got 3".
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

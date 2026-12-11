@@ -11,6 +11,7 @@ milliseconds and generates symmetric puzzles that are guaranteed to have exactly
 
 ```text
 $ sudokit generate -d hard --seed 42
+29 clues, rated easy
 . . . | 4 . . | 7 . .
 3 . 5 | . 7 1 | . . 6
 . . . | 6 9 . | 3 1 .
@@ -128,6 +129,33 @@ if the puzzle still has a unique solution. Seeds make output reproducible.
 
 81 cells, digits for givens and `.` or `0` for blanks. Whitespace and `| - +` are ignored, so the
 pretty-printed output can be fed back in. Pass a string, a file path, or `-` for stdin.
+
+
+## Puzzles that are actually hard: `--rated`
+
+`-d` only sets the clue count, and clue count says little: the `-d hard` puzzle above still
+falls to singles. `--rated` keeps generating until `human_solve` gives exactly that grade
+(the grade goes to stderr either way):
+
+```text
+$ sudokit generate --rated expert --seed 3
+26 clues, rated expert (after 4 tries)
+. . . | . . . | . 6 9
+. 8 . | . 3 5 | . . .
+7 . . | 1 . . | 2 . .
+------+-------+------
+. . 9 | 7 2 . | . . .
+. . 7 | 8 . 4 | 9 . .
+. . . | . 1 9 | 3 . .
+------+-------+------
+. . 2 | . . 7 | . . 4
+. . . | 9 4 . | . 3 .
+5 6 . | . . . | . . .
+```
+
+`medium` and `hard` (locked candidates, naked pairs) are rare among random puzzles, about one
+in forty; it gives up after `--tries` (default 200) with exit code 1. In Python:
+`generate_rated("expert", seed=3)` returns `(puzzle, solution, attempts)`.
 
 ## Library use
 
